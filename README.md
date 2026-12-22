@@ -96,6 +96,14 @@ console.log("Execution Digest:", result.payloadDigest);
 * `processOperation` returns a result object whose `payloadDigest` can be persisted or forwarded to downstream verifiers as proof of execution.
 * `X402PaymentHandler` is exported for callers that need to build or verify x402 challenges outside the engine lifecycle.
 
+### 🛠️ Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+| --- | --- | --- |
+| `initialize()` throws on startup | `AGENT_PRIVATE_KEY` unset or mismatched with `accountAddress` | Export the key for the configured address before initializing |
+| Requests return `402` repeatedly | Receipt signed for a different amount or address | Re-sign the receipt using the amount and address from the challenge header |
+| Operation times out | `timeoutMs` too low for the configured RPC endpoint | Increase `timeoutMs` or point `rpcEndpoint` at a closer node |
+
 ---
 
 ## 🧪 Testing
