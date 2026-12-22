@@ -39,6 +39,12 @@
 [ DepinNodeTelemetry Verified Execution & State Anchor ]
 ```
 
+### 🔁 x402 Handshake in Detail
+
+1. **Challenge** — The client calls an endpoint without payment credentials. The gateway responds with `402 Payment Required` and a `WWW-Authenticate: x402` header describing the required amount and settlement address.
+2. **Signing** — The client constructs an x402 receipt for the quoted amount and signs it with its Kite Chain account key (the same key passed to `DepinNodeTelemetry`).
+3. **Verification** — The client retries the request with `X-Payment-Receipt: <signature>`. The gateway verifies the signature, checks the settlement threshold, executes the operation, and returns a signed execution digest.
+
 ---
 
 ## 📦 Installation
@@ -61,14 +67,15 @@ import { DepinNodeTelemetry, X402PaymentHandler } from "@comfortablesk/kite-depi
 
 // 1. Configure the Agent
 const config = {
-  agentId: "agent-alpha-01",
-  accountAddress: "0xYourKiteAddress...",
-  rpcEndpoint: "https://rpc-testnet.gokite.ai",
-  settlementThreshold: 1000000n,
-  timeoutMs: 5000,
+  agentId: "agent-alpha-01",          // Unique identifier for this worker
+  accountAddress: "0xYourKiteAddress...", // Kite Chain address that receives settlements
+  rpcEndpoint: "https://rpc-testnet.gokite.ai", // Kite Testnet (2368) JSON-RPC endpoint
+  settlementThreshold: 1000000n,       // Minimum amount (in base units) required before settlement
+  timeoutMs: 5000,                     // Per-operation RPC timeout in milliseconds
 };
 
 // 2. Initialize the Engine
+// The private key must correspond to `config.accountAddress`.
 const engine = new DepinNodeTelemetry(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
@@ -78,8 +85,24 @@ const result = engine.processOperation({
   parameters: { model: "deepseek-r1", context_window: 8192 }
 });
 
+// `result.payloadDigest` is the tamper-resistant digest of the executed operation.
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### 📝 Usage Notes
+
+* `AGENT_PRIVATE_KEY` must be set in the environment before calling `initialize()`; the engine throws if the key is missing or does not match `accountAddress`.
+* `settlementThreshold` is expressed in the smallest unit of the settlement asset, so use a `bigint` literal (e.g. `1000000n`).
+* `processOperation` returns a result object whose `payloadDigest` can be persisted or forwarded to downstream verifiers as proof of execution.
+* `X402PaymentHandler` is exported for callers that need to build or verify x402 challenges outside the engine lifecycle.
+
+### 🛠️ Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+| --- | --- | --- |
+| `initialize()` throws on startup | `AGENT_PRIVATE_KEY` unset or mismatched with `accountAddress` | Export the key for the configured address before initializing |
+| Requests return `402` repeatedly | Receipt signed for a different amount or address | Re-sign the receipt using the amount and address from the challenge header |
+| Operation times out | `timeoutMs` too low for the configured RPC endpoint | Increase `timeoutMs` or point `rpcEndpoint` at a closer node |
 
 ---
 
