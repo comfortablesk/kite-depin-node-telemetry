@@ -3,12 +3,16 @@ export class SlidingWindowRateLimiter {
 
   constructor(private windowMs: number = 60000, private maxRequests: number = 100) {}
 
+  private getActiveTimestamps(clientId: string, windowStart: number): number[] {
+    const history = this.timestamps.get(clientId) || [];
+    return history.filter(ts => ts > windowStart);
+  }
+
   public isAllowed(clientId: string): boolean {
     const now = Date.now();
     const windowStart = now - this.windowMs;
-    const history = this.timestamps.get(clientId) || [];
+    const active = this.getActiveTimestamps(clientId, windowStart);
 
-    const active = history.filter(ts => ts > windowStart);
     if (active.length >= this.maxRequests) {
       return false;
     }
