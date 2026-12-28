@@ -1,7 +1,14 @@
 export class SlidingWindowRateLimiter {
   private timestamps: Map<string, number[]> = new Map();
 
-  constructor(private windowMs: number = 60000, private maxRequests: number = 100) {}
+  constructor(private windowMs: number = 60000, private maxRequests: number = 100) {
+    if (!Number.isFinite(windowMs) || windowMs <= 0) {
+      throw new RangeError('windowMs must be a positive finite number');
+    }
+    if (!Number.isFinite(maxRequests) || maxRequests <= 0) {
+      throw new RangeError('maxRequests must be a positive finite number');
+    }
+  }
 
   private getActiveTimestamps(clientId: string, windowStart: number): number[] {
     const history = this.timestamps.get(clientId) || [];
