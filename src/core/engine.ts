@@ -58,6 +58,7 @@ export class DepinNodeTelemetry {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    // Edge case: blank or whitespace-only ids must never resolve to a stored record.
     if (typeof id !== "string" || id.trim().length === 0) {
       return undefined;
     }
