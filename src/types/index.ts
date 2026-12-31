@@ -82,3 +82,49 @@ export interface ExecutionRecord {
   /** Settlement receipt attached once the execution has been paid for. */
   receipt?: X402Receipt;
 }
+
+/**
+ * Returns `true` when `value` is a structurally valid and non-expired
+ * {@link X402PaymentRequirement}. Used as a defensive boundary check before
+ * submitting a requirement to the settlement oracle.
+ *
+ * @param value - Untrusted payload received from a peer or RPC response.
+ * @param now - Optional current timestamp (ms); defaults to `Date.now()`.
+ */
+export function isValidPaymentRequirement(
+  value: unknown,
+  now: number = Date.now(),
+): value is X402PaymentRequirement {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const req = value as Partial<X402PaymentRequirement>;
+
+  if (req.scheme !== "x402") {
+    return false;
+  }
+  if (req.network !== "kite-testnet" && req.network !== "kite-mainnet") {
+    return false;
+  }
+  if (typeof req.chainId !== "number" || !Number.isInteger(req.chainId) || req.chainId <= 0) {
+    return false;
+  }
+  if (typeof req.payee !== "string" || req.payee.trim().length === 0) {
+    return false;
+  }
+  if (typeof req.amount !== "bigint" || req.amount <= 0n) {
+    return false;
+  }
+  if (typeof req.tokenAddress !== "string" || req.tokenAddress.trim().length === 0) {
+    return false;
+  }
+  if (typeof req.nonce !== "string" || req.nonce.trim().length === 0) {
+    return false;
+  }
+  if (typeof req.expiry !== "number" || !Number.isFinite(req.expiry) || req.expiry <= now) {
+    return false;
+  }
+
+  return true;
+}
